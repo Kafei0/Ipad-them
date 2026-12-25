@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Panel</title>
+<title>Panel Irapuato</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -16,7 +16,7 @@
     color: #fff;
   }
 
-  /* 视频背景 */
+  /* Video de fondo */
   #bgvideo {
     position: fixed;
     top: 0; left: 0;
@@ -27,7 +27,23 @@
     pointer-events: none;
   }
 
-  /* 单张信息卡片，固定在左侧 */
+  /* Aviso de toque para iOS 9 (se oculta al reproducir) */
+  #tap-hint {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    display: block;
+  }
+
+  /* Tarjeta única de información */
   .info {
     position: fixed;
     left: 5%;
@@ -42,7 +58,6 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
   }
 
-  /* 上半部分：hora */
   .time-row {
     text-align: center;
     padding-bottom: 20px;
@@ -67,14 +82,12 @@
     margin-top: 8px;
   }
 
-  /* 下半部分：calendar + clima 并排 */
   .bottom-row {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
   }
 
-  /* 左：calendario */
   .calendar-box {
     flex: 1;
     padding-right: 20px;
@@ -86,7 +99,6 @@
   td { font-size: 14px; padding: 5px 6px; text-align: center; }
   td.today { background: #007aff; color: #fff; border-radius: 50%; font-weight: 600; }
 
-  /* 右：clima */
   .weather-box {
     flex: 1;
     padding-left: 20px;
@@ -100,9 +112,11 @@
 </head>
 <body>
 
-<video id="bgvideo" autoplay muted loop playsinline>
+<video id="bgvideo" muted loop playsinline webkit-playsinline>
   <source src="bg.mp4" type="video/mp4">
 </video>
+
+<div id="tap-hint">Toca la pantalla para iniciar</div>
 
 <div class="info">
   <div class="time-row">
@@ -127,10 +141,36 @@
 <script>
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-// 视频：iOS 9 可能仍需一次触摸才能播放
+// ===== 视频：iOS 9 强制通过触摸播放 =====
 var video = document.getElementById('bgvideo');
-video.addEventListener('touchstart', function() {
-  if (video.paused) { video.play(); }
+var hint = document.getElementById('tap-hint');
+
+function startVideo() {
+  video.muted = true;
+  video.play();
+}
+
+// 尝试自动播放（iOS 9 可能失败）
+startVideo();
+
+// 监听播放事件，隐藏提示
+video.addEventListener('playing', function() {
+  hint.style.display = 'none';
+}, false);
+
+// 兜底：任何触摸都重新触发一次 play
+document.addEventListener('touchstart', function() {
+  if (video.paused) {
+    try { video.load(); } catch(e) {}
+    startVideo();
+  }
+}, false);
+
+// 桌面测试用点击
+document.addEventListener('click', function() {
+  if (video.paused) {
+    startVideo();
+  }
 }, false);
 
 // ===== Hora =====
@@ -176,8 +216,8 @@ function buildCalendar() {
 }
 buildCalendar();
 
-// ===== Clima (XMLHttpRequest, 兼容 Safari 9) =====
-var LAT = 20.6767;    // Irapuato
+// ===== Clima (Irapuato) =====
+var LAT = 20.6767;
 var LON = -101.3563;
 var CITY = 'Irapuato';
 
