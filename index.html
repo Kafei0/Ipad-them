@@ -112,7 +112,7 @@
 </head>
 <body>
 
-<video id="bgvideo" muted loop playsinline webkit-playsinline>
+<video id="bgvideo" autoplay muted loop playsinline webkit-playsinline preload="auto">
   <source src="bg.mp4" type="video/mp4">
 </video>
 
@@ -141,32 +141,40 @@
 <script>
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-// ===== 视频：iOS 9 强制通过触摸播放 =====
+// ===== Video: forzar reproducción en iOS 9 =====
 var video = document.getElementById('bgvideo');
 var hint = document.getElementById('tap-hint');
 
+// Forzar silencio (algunas versiones de iOS no reconocen el atributo muted del HTML)
+video.muted = true;
+video.setAttribute('muted', '');
+
 function startVideo() {
   video.muted = true;
-  video.play();
+  var p = video.play();
+  if (p && p.catch) {
+    p.catch(function(err) {
+      console.log('autoplay blocked:', err);
+    });
+  }
 }
 
-// 尝试自动播放（iOS 9 可能失败）
+// Intento inicial
 startVideo();
 
-// 监听播放事件，隐藏提示
+// Ocultar aviso cuando empieza a reproducir
 video.addEventListener('playing', function() {
   hint.style.display = 'none';
 }, false);
 
-// 兜底：任何触摸都重新触发一次 play
+// Respaldo: cualquier toque activa la reproducción
 document.addEventListener('touchstart', function() {
   if (video.paused) {
-    try { video.load(); } catch(e) {}
     startVideo();
   }
 }, false);
 
-// 桌面测试用点击
+// Respaldo para escritorio / clic
 document.addEventListener('click', function() {
   if (video.paused) {
     startVideo();
